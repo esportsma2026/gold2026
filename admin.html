@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Effotbale Admin Dashboard - Edit scores, manage knockout, view messages, lock results.">
+  <title>Admin Dashboard - Effotbale World Cup 2026</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="images/site-logo.jpg">
+  <style>
+    .admin-header { padding: 100px 0 40px; text-align: center; position: relative; }
+    .admin-header::after { content: ''; position: absolute; bottom: 0; left: 10%; right: 10%; height: 1px; background: linear-gradient(90deg, transparent, var(--primary), var(--secondary), transparent); opacity: 0.5; }
+    .admin-header h1 { font-family: 'Orbitron', sans-serif; font-size: 2rem; margin-bottom: 8px; }
+    .admin-header p { color: var(--text-secondary); }
+    .admin-group-section { margin-bottom: 32px; }
+    .admin-group-title { font-family: 'Orbitron', sans-serif; font-size: 1.1rem; color: var(--primary-light); margin-bottom: 16px; padding-bottom: 8px; border-bottom: 2px solid; border-image: linear-gradient(90deg, var(--primary), var(--secondary), transparent) 1; text-transform: uppercase; letter-spacing: 2px; }
+    .admin-match-row { display: flex; align-items: center; gap: 8px; padding: 12px 16px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-sm); margin-bottom: 6px; transition: all 0.3s ease; flex-wrap: wrap; position: relative; }
+    .admin-match-row::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: transparent; transition: var(--transition); border-radius: 3px 0 0 3px; }
+    .admin-match-row:hover { border-color: rgba(108, 60, 225, 0.3); background: var(--bg-card-hover); transform: translateX(3px); }
+    .admin-match-row:hover::before { background: var(--gradient-1); }
+    .admin-match-row .teams { flex: 1; min-width: 180px; display: flex; align-items: center; gap: 6px; }
+    .admin-match-row .teams img { width: 18px; height: 12px; border-radius: 2px; }
+    .admin-match-row .teams .vs { color: var(--text-muted); margin: 0 4px; font-size: 0.65rem; font-family: 'Orbitron', sans-serif; letter-spacing: 0.5px; }
+    .admin-score-input { width: 44px; padding: 5px 6px; background: var(--bg-dark); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-primary); font-family: 'Orbitron', sans-serif; font-size: 0.9rem; text-align: center; font-weight: 700; transition: var(--transition); }
+    .admin-score-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 2px rgba(108, 60, 225, 0.15); }
+    .admin-score-input:disabled { opacity: 0.3; cursor: not-allowed; }
+    .admin-score-input.has-score { border-color: rgba(16,185,129,0.4); background: rgba(16,185,129,0.05); }
+    .match-team-name-sm { font-size: 0.8rem; font-weight: 500; white-space: nowrap; }
+    .admin-save-bar { position: sticky; bottom: 0; background: var(--bg-nav); backdrop-filter: blur(20px); border-top: 1px solid var(--border-color); padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; z-index: 100; margin-top: 32px; }
+    .admin-save-bar::before { content: ''; position: absolute; top: -1px; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--primary), var(--secondary), transparent); opacity: 0.3; }
+    .admin-save-bar .save-msg { color: var(--success); font-weight: 600; font-size: 0.85rem; }
+    .admin-help { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 28px; margin-bottom: 28px; position: relative; overflow: hidden; }
+    .admin-help::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--primary), var(--secondary), transparent); opacity: 0.3; }
+    .admin-help h3 { font-family: 'Orbitron', sans-serif; font-size: 1rem; margin-bottom: 12px; }
+    .admin-no-draw { text-align: center; padding: 60px 20px; }
+    .admin-no-draw .icon { font-size: 3rem; margin-bottom: 16px; }
+    .lock-btn { background: none; border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-muted); cursor: pointer; font-size: 0.8rem; padding: 4px 6px; transition: all 0.3s ease; line-height: 1; }
+    .lock-btn.locked { background: rgba(239,68,68,0.1); border-color: var(--danger); color: var(--danger); }
+    .status-btn { background: none; border: 1px solid var(--border-color); border-radius: 4px; cursor: pointer; font-size: 0.65rem; padding: 4px 8px; transition: all 0.3s ease; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; font-family: 'Orbitron', sans-serif; }
+    .status-btn.finished { background: rgba(16,185,129,0.1); border-color: var(--success); color: var(--success); }
+    .status-btn.upcoming { background: rgba(245,158,11,0.1); border-color: var(--warning); color: var(--warning); }
+    .admin-tabs { display: flex; gap: 4px; margin-bottom: 20px; flex-wrap: wrap; border-bottom: 2px solid var(--border-color); padding-bottom: 0; }
+    .admin-tab { padding: 10px 18px; background: transparent; border: none; border-bottom: 2px solid transparent; margin-bottom: -2px; color: var(--text-secondary); font-family: 'Orbitron', sans-serif; font-weight: 600; font-size: 0.75rem; cursor: pointer; transition: all 0.3s ease; text-transform: uppercase; letter-spacing: 0.5px; }
+    .admin-tab:hover { color: var(--text-primary); background: rgba(108, 60, 225, 0.05); }
+    .admin-tab.active { color: var(--primary-light); border-bottom-color: var(--primary); text-shadow: 0 0 10px rgba(108, 60, 225, 0.2); }
+    .admin-tab-content { display: none; }
+    .admin-tab-content.active { display: block; animation: fadeSlideIn 0.35s ease both; }
+    .msg-item { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 8px; position: relative; }
+    .msg-item::before { content: ''; position: absolute; left: 0; top: 4px; bottom: 4px; width: 3px; background: var(--gradient-1); border-radius: 0 3px 3px 0; }
+    .msg-item .msg-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .msg-item .msg-player { font-family: 'Orbitron', sans-serif; font-size: 0.8rem; color: var(--secondary); }
+    .msg-item .msg-time { color: var(--text-muted); font-size: 0.7rem; }
+    .msg-item .msg-body { color: var(--text-secondary); font-size: 0.85rem; line-height: 1.5; }
+    .admin-section-title { font-family: 'Orbitron', sans-serif; font-size: 1.1rem; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; text-transform: uppercase; letter-spacing: 1px; }
+    .admin-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .admin-export-area { margin-top: 14px; }
+    .admin-export-area textarea { width:100%; min-height:100px; background:var(--bg-dark); border:1px solid var(--border-color); border-radius:var(--radius-sm); color:var(--text-secondary); font-family:monospace; font-size:0.78rem; padding:10px; margin-top:6px; }
+    @media (max-width: 600px) { .admin-match-row { flex-direction: column; align-items: stretch; } .admin-match-row .teams { justify-content: center; } .admin-score-row { display: flex; justify-content: center; gap: 6px; } }
+  </style>
+</head>
+<body>
+  <div class="admin-lock-overlay" id="adminLock">
+    <div class="admin-lock-box">
+      <div class="lock-icon">🔒</div>
+      <h2>Admin Login</h2>
+      <div id="loginForm">
+        <p>Enter admin password to continue.</p>
+        <input type="password" id="adminPassword" placeholder="Password" autocomplete="current-password">
+        <div class="lock-error" id="lockError">Invalid password. Try again.</div>
+        <button class="btn btn-primary" onclick="loginAdmin()" style="width:100%;">Login</button>
+      </div>
+    </div>
+  </div>
+
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <nav class="navbar" role="navigation" aria-label="Main navigation">
+    <div class="container">
+      <a href="index.html" class="nav-logo" aria-label="Effotbale Home"><img src="images/site-logo.jpg" alt="Effotbale" class="nav-logo-img"> <span class="nav-logo-text">EFFOTBALE</span></a>
+      <div class="nav-links" id="navLinks">
+        <a href="index.html" data-i18n="nav.home">Home</a>
+        <a href="tournament.html" data-i18n="nav.tournament">Tournament</a>
+        <a href="draw.html" data-i18n="nav.draw">Draw</a>
+        <a href="classement.html" data-i18n="nav.matches">Matches</a>
+        <a href="faq.html" data-i18n="nav.faq">FAQ</a>
+        <a href="support.html" data-i18n="nav.support">Support</a>
+        <a href="admin.html" class="active" style="color: var(--secondary);" data-i18n="admin">⚙ Admin</a>
+        <span class="nav-links-right"><button class="lang-toggle" id="langToggle">العربية</button></span>
+      </div>
+      <button class="mobile-toggle" id="mobileToggle" aria-label="Toggle navigation menu" aria-expanded="false"><span></span><span></span><span></span></button>
+    </div>
+  </nav>
+
+  <main id="main-content" class="page-fade">
+    <section class="admin-header">
+      <div class="container">
+        <h1>⚙ Admin Dashboard</h1>
+        <p>Manage scores, knockout bracket, player messages, and tournament data.</p>
+        <div style="margin-top:12px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+          <a href="classement.html" class="btn btn-secondary btn-sm" target="_blank">📋 Matches</a>
+          <a href="tournament.html" class="btn btn-secondary btn-sm" target="_blank">🏆 Tournament</a>
+          <span style="color:var(--text-muted);font-size:0.85rem;line-height:34px;" id="adminUserLabel"></span>
+          <button class="btn btn-secondary btn-sm" onclick="adminLogout()" style="border-color:var(--danger);color:var(--danger);">🚪 Logout</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="container" id="adminBody" style="padding-bottom: 40px; display:none;">
+      <div class="admin-tabs">
+        <button class="admin-tab active" data-tab="tabGroups">📋 Group Scores</button>
+        <button class="admin-tab" data-tab="tabKnockout">🏆 Knockout</button>
+        <button class="admin-tab" data-tab="tabMessages">📩 Messages <span id="msgBadge" style="background:var(--danger);color:white;border-radius:50px;padding:0 8px;font-size:0.65rem;font-weight:700;"></span></button>
+        <button class="admin-tab" data-tab="tabReports">🚨 Reports</button>
+        <button class="admin-tab" data-tab="tabBackup">💾 Backup</button>
+      </div>
+
+      <div class="admin-tab-content active" id="tabGroups">
+        <div id="adminContent"><div class="admin-no-draw" id="noDrawMsg"><div class="icon">🎯</div><p>No tournament draw has been conducted yet.</p><a href="draw.html" class="btn btn-primary">Go to Draw Page</a></div></div>
+        <div id="adminGroupsContainer"></div>
+        <div class="admin-save-bar" id="saveBar" style="display:none;">
+          <span id="saveMessage" class="save-msg">✅ Changes saved successfully!</span>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="saveAllChanges()">💾 Save All Changes</button>
+            <button class="btn btn-secondary" onclick="resetScores()">↺ Reset All Scores</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="admin-tab-content" id="tabKnockout">
+        <div class="admin-help">
+          <h3>🏆 Knockout Stage Management</h3>
+          <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:10px;">Enter scores for both teams to auto-finish matches. Winners auto-advance to the next round. The knockout bracket generates automatically when all group matches are completed.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a href="classement.html?tab=knockout" class="btn btn-secondary btn-sm" target="_blank">📋 View Knockout Matches →</a>
+            <button class="btn btn-secondary btn-sm" onclick="resetKnockoutData()" style="border-color:var(--danger);color:var(--danger);">🗑 Reset Knockout</button>
+          </div>
+        </div>
+        <div id="adminKnockoutContainer"></div>
+        <div class="admin-save-bar" style="display:flex;margin-top:14px;">
+          <span id="koSaveMessage" class="save-msg" style="color:var(--text-muted);">Edit scores and toggle status, then save.</span>
+          <button class="btn btn-primary" onclick="saveKnockoutScores()">💾 Save Knockout Scores</button>
+        </div>
+      </div>
+
+      <div class="admin-tab-content" id="tabMessages">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+          <h3 class="admin-section-title">📩 Player Messages</h3>
+          <button class="btn btn-secondary btn-sm" onclick="clearAllMessages()" style="border-color:var(--danger);color:var(--danger);">🗑 Clear All</button>
+        </div>
+        <div id="messagesContainer"><p style="color:var(--text-muted);">No messages yet.</p></div>
+      </div>
+
+      <div class="admin-tab-content" id="tabReports">
+        <h3 class="admin-section-title">🚨 Match Reports</h3>
+        <div id="reportsWrap" style="display:none;"><div id="reportsList"></div><button class="btn btn-secondary btn-sm" onclick="clearReports()" style="margin-top:10px;border-color:var(--danger);color:var(--danger);">Clear All Reports</button></div>
+        <p id="noReportsMsg" style="color:var(--text-muted);">No match reports.</p>
+      </div>
+
+      <div class="admin-tab-content" id="tabBackup">
+        <div class="admin-help">
+          <h3>💾 Backup & Restore</h3>
+          <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:10px;">Export your data as JSON, or import previously saved data.</p>
+          <div class="admin-actions">
+            <button class="btn btn-secondary btn-sm" onclick="adminExport()">📤 Export</button>
+            <button class="btn btn-secondary btn-sm" onclick="adminImport()">📥 Import</button>
+            <button class="btn btn-secondary btn-sm" onclick="adminReset()" style="border-color:var(--danger);color:var(--danger);">🗑 Reset All</button>
+          </div>
+          <div class="admin-export-area" id="exportArea" style="display:none;">
+            <textarea id="exportTextarea" readonly></textarea>
+            <button class="btn btn-primary btn-sm" style="margin-top:6px;" onclick="copyExport()">📋 Copy</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer" role="contentinfo"><div class="container"><div class="footer-grid"><div class="footer-brand"><a href="index.html" class="nav-logo"><img src="images/site-logo.jpg" alt="Effotbale" class="nav-logo-img"> <span class="nav-logo-text">EFFOTBALE</span></a><p>The ultimate mobile football gaming experience.</p></div><div class="footer-links"><h4>Tournament</h4><a href="tournament.html">World Cup 2026</a><a href="draw.html">Draw</a><a href="classement.html">Matches</a></div><div class="footer-links"><h4>Support</h4><a href="faq.html">FAQ</a><a href="support.html">Contact Us</a></div><div class="footer-links"><h4>Legal</h4><a href="#">Privacy Policy</a><a href="#">Terms of Service</a></div></div><div class="footer-bottom"><p>&copy; 2026 Effotbale. All rights reserved.</p></div></div></footer>
+
+  <script src="js/languages.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/draw.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/effects.js"></script>
+  <script>
+    (function () {
+      var ROUND_META = [
+        { key: 'r32', label: 'Round of 32' }, { key: 'r16', label: 'Round of 16' },
+        { key: 'qf', label: 'Quarter Finals' }, { key: 'sf', label: 'Semi Finals' },
+        { key: 'final', label: 'Final' }
+      ];
+
+      /* ======== AUTH ======== */
+      window.loginAdmin = function () {
+        var pw = document.getElementById('adminPassword').value;
+        if (EffotbaleAuth.login(pw)) {
+          document.getElementById('adminLock').style.display = 'none';
+          document.getElementById('adminBody').style.display = 'block';
+          document.getElementById('adminUserLabel').textContent = '🔑 Admin Access';
+          initAll();
+        } else {
+          document.getElementById('lockError').style.display = 'block';
+          document.getElementById('adminPassword').value = '';
+          document.getElementById('adminPassword').focus();
+        }
+      };
+      window.adminLogout = function () {
+        EffotbaleAuth.logout();
+        location.reload();
+      };
+
+      if (EffotbaleAuth.isAuthenticated()) {
+        document.getElementById('adminLock').style.display = 'none';
+        document.getElementById('adminBody').style.display = 'block';
+        var session = EffotbaleAuth.getSession();
+        if (session) document.getElementById('adminUserLabel').textContent = '🔑 Admin Access';
+      } else {
+        var params = new URLSearchParams(window.location.search);
+        if (params.get('login') !== '1') {
+          document.getElementById('adminLock').style.display = 'flex';
+        }
+      }
+      document.getElementById('adminPassword').addEventListener('keydown', function (e) { if (e.key === 'Enter') loginAdmin(); });
+
+      document.querySelectorAll('.admin-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          document.querySelectorAll('.admin-tab').forEach(function (t) { t.classList.remove('active'); });
+          document.querySelectorAll('.admin-tab-content').forEach(function (c) { c.classList.remove('active'); });
+          this.classList.add('active');
+          document.getElementById(this.getAttribute('data-tab')).classList.add('active');
+        });
+      });
+
+      function initAll() { renderGroups(); renderKnockoutAdmin(); renderMessages(); renderReports(); }
+
+      /* ======== GROUP SCORES ======== */
+      function renderGroups() {
+        var draw = EffotbaleDB.getDraw();
+        if (!draw) { document.getElementById('noDrawMsg').style.display = 'block'; document.getElementById('adminGroupsContainer').innerHTML = ''; document.getElementById('saveBar').style.display = 'none'; return; }
+        document.getElementById('noDrawMsg').style.display = 'none'; document.getElementById('saveBar').style.display = 'flex';
+        var matches = EffotbaleDB.getMatchResults();
+        if (matches.length === 0) matches = EffotbaleDB.initMatchResults(draw);
+        var container = document.getElementById('adminGroupsContainer');
+        container.innerHTML = '';
+        var groupKeys = Object.keys(draw).sort();
+        groupKeys.forEach(function (key) {
+          var section = document.createElement('div'); section.className = 'admin-group-section';
+          var title = document.createElement('h3'); title.className = 'admin-group-title';
+          title.innerHTML = 'Group ' + key
+            + ' <a href="tournament.html?group=' + key + '" style="font-size:0.7rem;font-weight:400;color:var(--text-muted);text-decoration:none;margin-left:8px;" target="_blank">📊 Standings</a>'
+            + ' <a href="classement.html?group=' + key + '" style="font-size:0.7rem;font-weight:400;color:var(--text-muted);text-decoration:none;margin-left:4px;" target="_blank">📋 Matches →</a>';
+          section.appendChild(title);
+          var gMatches = matches.filter(function (m) { return m.group === key; });
+          gMatches.forEach(function (m, mIdx) {
+            var locked = EffotbaleDB.isMatchLocked(m.id);
+            var row = document.createElement('div'); row.className = 'admin-match-row';
+            row.style.animation = 'fadeSlideIn 0.3s ease ' + (mIdx * 0.04) + 's both';
+            var flagA = m.flagA || 'images/' + m.teamA + '.webp'; var flagB = m.flagB || 'images/' + m.teamB + '.webp';
+            var errA = "this.src='images/" + m.teamA + ".svg'"; var errB = "this.src='images/" + m.teamB + ".svg'";
+            var statusLabel = m.scoreA !== null && m.scoreB !== null
+              ? '<span style="font-size:0.65rem;color:var(--success);font-weight:600;text-transform:uppercase;letter-spacing:0.3px;">✅ Finished</span>'
+              : '<span style="font-size:0.65rem;color:var(--warning);font-weight:600;text-transform:uppercase;letter-spacing:0.3px;">⏳ Pending</span>';
+            row.innerHTML =
+              '<div class="teams"><img src="' + flagA + '" alt="" onerror="' + errA + '"><span class="match-team-name-sm">' + (m.nameA || m.teamA) + '</span><span class="vs">vs</span><img src="' + flagB + '" alt="" onerror="' + errB + '"><span class="match-team-name-sm">' + (m.nameB || m.teamB) + '</span></div>' +
+              '<div class="admin-score-row"><input type="number" min="0" max="99" class="admin-score-input" id="g_scoreA_' + m.id + '" placeholder="?" value="' + (m.scoreA !== null ? m.scoreA : '') + '" ' + (locked ? 'disabled' : '') + '><span style="color:var(--text-muted);font-weight:700;">:</span><input type="number" min="0" max="99" class="admin-score-input" id="g_scoreB_' + m.id + '" placeholder="?" value="' + (m.scoreB !== null ? m.scoreB : '') + '" ' + (locked ? 'disabled' : '') + '></div>' +
+              '<span>' + statusLabel + '</span>' +
+              '<button class="lock-btn' + (locked ? ' locked' : '') + '" onclick="toggleMatchLock(\'' + m.id + '\')" title="' + (locked ? 'Unlock' : 'Lock') + '">🔒</button>';
+            section.appendChild(row);
+          });
+          container.appendChild(section);
+        });
+      }
+
+      window.toggleMatchLock = function (id) {
+        EffotbaleDB.toggleMatchLock(id);
+        renderGroups();
+      };
+
+      window.saveAllChanges = function () {
+        var updates = [];
+        var allInputs = document.querySelectorAll('#tabGroups [id^="g_scoreA_"], #tabGroups [id^="g_scoreB_"]');
+        var seen = {};
+        allInputs.forEach(function (input) {
+          if (input.disabled) return;
+          var parts = input.id.split('_'); var side = parts[1]; var matchId = parts.slice(2).join('_'); var value = input.value.trim();
+          if (!seen[matchId]) seen[matchId] = { id: matchId, scoreA: null, scoreB: null };
+          if (side === 'scoreA') seen[matchId].scoreA = value !== '' ? Number(value) : null;
+          else seen[matchId].scoreB = value !== '' ? Number(value) : null;
+        });
+        Object.keys(seen).forEach(function (id) { updates.push(seen[id]); });
+        var ok = EffotbaleDB.updateAllMatchResults(updates);
+        var msg = document.getElementById('saveMessage');
+        msg.textContent = ok ? '✅ Changes saved! Standings and knockout auto-updated.' : '⚠️ Nothing changed.';
+        renderGroups();
+        renderKnockoutAdmin();
+        setTimeout(function () { msg.textContent = '✅ Changes saved successfully!'; }, 3000);
+      };
+
+      window.resetScores = function () {
+        if (!confirm('Reset ALL match scores? Unlocked matches only.')) return;
+        EffotbaleDB.resetMatchResults();
+        renderGroups();
+        document.getElementById('saveMessage').textContent = '✅ Scores reset.';
+      };
+
+      /* ======== KNOCKOUT ADMIN ======== */
+      function renderKnockoutAdmin() {
+        var container = document.getElementById('adminKnockoutContainer'); container.innerHTML = '';
+        var ko = EffotbaleDB.getKnockoutData();
+        if (!ko) {
+          var draw = EffotbaleDB.getDraw();
+          var matches = EffotbaleDB.getMatchResults();
+          var allDone = matches.length > 0 && matches.every(function (m) { return m.status === 'finished'; });
+          if (draw && allDone) {
+            container.innerHTML = '<div class="admin-help"><p style="color:var(--success);">All group matches finished. Knockout bracket is being generated...</p></div>';
+            setTimeout(function () { renderKnockoutAdmin(); }, 500);
+          } else {
+            container.innerHTML = '<div class="admin-help"><p style="color:var(--text-muted);">Knockout bracket will appear automatically when all group matches have scores (both teams).</p></div>';
+          }
+          return;
+        }
+        ROUND_META.forEach(function (meta) {
+          var section = document.createElement('div'); section.className = 'admin-group-section';
+          var title = document.createElement('h3'); title.className = 'admin-group-title'; title.textContent = meta.label;
+          section.appendChild(title);
+          var matches = ko[meta.key] || [];
+          if (matches.length === 0) { var p = document.createElement('p'); p.style.cssText = 'color:var(--text-muted);font-size:0.8rem;'; p.textContent = 'Awaiting previous round.'; section.appendChild(p); }
+          else {
+            /* Group by parentId to show both legs per tie */
+            var ties = {};
+            matches.forEach(function (m) {
+              var pid = m.parentId || m.id;
+              if (!ties[pid]) ties[pid] = { matchIndex: m.matchIndex, teamA: m.nameA, teamB: m.nameB, flagA: m.flagA, flagB: m.flagB, legs: [] };
+              ties[pid].legs.push(m);
+            });
+            var tieKeys = Object.keys(ties).sort();
+            tieKeys.forEach(function (pid, tIdx) {
+              var tie = ties[pid];
+              var leg1 = tie.legs.find(function (l) { return l.leg === 1; });
+              var leg2 = tie.legs.find(function (l) { return l.leg === 2; });
+              if (!leg1) return;
+              /* Use the tie's team names from leg1 (first leg shows original order) */
+              var tNameA = leg1.nameA || 'TBD';
+              var tNameB = leg1.nameB || 'TBD';
+              var tieRow = document.createElement('div'); tieRow.style.cssText = 'border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:8px;';
+              tieRow.style.animation = 'fadeSlideIn 0.3s ease ' + (tIdx * 0.04) + 's both';
+              var tieHeader = document.createElement('div'); tieHeader.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:6px;font-weight:700;font-size:0.85rem;';
+              tieHeader.innerHTML = (tie.flagA ? '<img src="' + tie.flagA + '" alt="" style="width:18px;height:12px;" onerror="this.style.display=\'none\'">' : '') + '<span>' + tNameA + '</span><span style="color:var(--text-muted);font-size:0.7rem;">vs</span>' + (tie.flagB ? '<img src="' + tie.flagB + '" alt="" style="width:18px;height:12px;" onerror="this.style.display=\'none\'">' : '') + '<span>' + tNameB + '</span>';
+              tieRow.appendChild(tieHeader);
+              /* Render each leg */
+              [leg1, leg2].forEach(function (leg) {
+                if (!leg) return;
+                var locked = EffotbaleDB.isMatchLocked(leg.id);
+                var legLabel = leg.legLabel || (leg.leg === 1 ? 'Allez' : 'Retour');
+                var statusLabel = leg.scoreA !== null && leg.scoreB !== null
+                  ? '<span style="font-size:0.65rem;color:var(--success);font-weight:600;"> Finished</span>'
+                  : '<span style="font-size:0.65rem;color:var(--warning);font-weight:600;"> Pending</span>';
+                var legRow = document.createElement('div'); legRow.style.cssText = 'display:flex;align-items:center;gap:8px;padding:4px 0 4px 12px;border-left:2px solid var(--border-color);margin-left:4px;flex-wrap:wrap;';
+                legRow.innerHTML =
+                  '<span style="font-size:0.7rem;color:var(--text-muted);min-width:50px;">' + legLabel + '</span>' +
+                  '<div class="admin-score-row"><input type="number" min="0" max="99" class="admin-score-input" id="ko_scoreA_' + leg.id + '" placeholder="?" value="' + (leg.scoreA !== null ? leg.scoreA : '') + '" ' + (locked ? 'disabled' : '') + ' style="width:50px;"><span style="color:var(--text-muted);font-weight:700;">:</span><input type="number" min="0" max="99" class="admin-score-input" id="ko_scoreB_' + leg.id + '" placeholder="?" value="' + (leg.scoreB !== null ? leg.scoreB : '') + '" ' + (locked ? 'disabled' : '') + ' style="width:50px;"></div>' +
+                  statusLabel +
+                  '<button class="lock-btn' + (locked ? ' locked' : '') + '" onclick="toggleMatchLock(\'' + leg.id + '\')" title="Lock">🔒</button>';
+                tieRow.appendChild(legRow);
+              });
+              section.appendChild(tieRow);
+            });
+          }
+          container.appendChild(section);
+        });
+      }
+
+      window.saveKnockoutScores = function () {
+        var updates = []; var inputs = document.querySelectorAll('#tabKnockout [id^="ko_scoreA_"], #tabKnockout [id^="ko_scoreB_"]');
+        var seen = {};
+        inputs.forEach(function (input) {
+          if (input.disabled) return;
+          var parts = input.id.split('_'); var side = parts[1]; var matchId = parts.slice(2).join('_'); var value = input.value.trim();
+          if (!seen[matchId]) seen[matchId] = { id: matchId, scoreA: '', scoreB: '' };
+          if (side === 'scoreA') seen[matchId].scoreA = value; else seen[matchId].scoreB = value;
+        });
+        Object.keys(seen).forEach(function (id) { updates.push(seen[id]); });
+        var ok = EffotbaleDB.updateAllKnockoutResults(updates);
+        document.getElementById('koSaveMessage').textContent = ok ? '✅ Saved. Winners auto-advanced.' : '⚠️ No changes.';
+        if (ok) renderKnockoutAdmin();
+        setTimeout(function () { document.getElementById('koSaveMessage').textContent = 'Enter scores and click save. Winners advance automatically.'; }, 3000);
+      };
+
+      window.resetKnockoutData = function () { if (!confirm('Reset all knockout data?')) return; EffotbaleDB.resetKnockout(); renderKnockoutAdmin(); };
+
+      /* ======== MESSAGES ======== */
+      function renderMessages() {
+        var msgs = EffotbaleDB.getPlayerMessages(); var container = document.getElementById('messagesContainer'); var badge = document.getElementById('msgBadge');
+        if (msgs.length === 0) { container.innerHTML = '<p style="color:var(--text-muted);">No messages yet.</p>'; badge.textContent = ''; return; }
+        badge.textContent = msgs.length; container.innerHTML = '';
+        msgs.slice().reverse().forEach(function (msg) {
+          var div = document.createElement('div'); div.className = 'msg-item anim-fade-slide';
+          var time = new Date(msg.timestamp);
+          var timeStr = time.toLocaleDateString() + ' ' + time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          div.innerHTML = '<div class="msg-header"><span class="msg-player">👤 Player #' + msg.playerNum + '</span><span class="msg-time">' + timeStr + '</span></div><div class="msg-body">' + msg.message + '</div>';
+          container.appendChild(div);
+        });
+      }
+
+      window.clearAllMessages = function () { if (!confirm('Delete all messages?')) return; EffotbaleDB.clearPlayerMessages(); renderMessages(); };
+
+      /* ======== REPORTS ======== */
+      function renderReports() {
+        var reports = EffotbaleDB.getReports(); var keys = Object.keys(reports); var wrap = document.getElementById('reportsWrap'); var noMsg = document.getElementById('noReportsMsg');
+        if (keys.length === 0) { wrap.style.display = 'none'; noMsg.style.display = 'block'; return; }
+        wrap.style.display = 'block'; noMsg.style.display = 'none';
+        var list = document.getElementById('reportsList'); list.innerHTML = '';
+        var matches = EffotbaleDB.getMatchResults(); var ko = EffotbaleDB.getKnockoutData();
+        keys.forEach(function (matchId) {
+          var name = matchId;
+          var gm = matches.filter(function (mm) { return mm.id === matchId; })[0];
+          if (gm) name = (gm.nameA || gm.teamA) + ' vs ' + (gm.nameB || gm.teamB);
+          if (!gm && ko) { for (var r in ko) { if (ko[r]) { var km = ko[r].filter(function (mm) { return mm.id === matchId; })[0]; if (km) { name = (km.nameA || km.teamA) + ' vs ' + (km.nameB || km.teamB); break; } } } }
+          var item = document.createElement('div'); item.className = 'report-item';
+          item.innerHTML = '<span class="report-match-name">' + name + '</span><span class="report-count-badge">' + reports[matchId] + '</span>';
+          list.appendChild(item);
+        });
+      }
+
+      window.clearReports = function () { if (!confirm('Clear reports?')) return; EffotbaleDB.clearReports(); renderReports(); };
+
+      /* ======== EXPORT/IMPORT/RESET ======== */
+      window.adminExport = function () { var data = EffotbaleDB.exportData(); document.getElementById('exportTextarea').value = data; document.getElementById('exportArea').style.display = 'block'; };
+      window.copyExport = function () { var ta = document.getElementById('exportTextarea'); ta.select(); document.execCommand('copy'); alert('Copied!'); };
+      window.adminImport = function () { var json = prompt('Paste JSON:'); if (!json) return; if (EffotbaleDB.importData(json)) { alert('Imported!'); location.reload(); } else alert('Invalid format.'); };
+      window.adminReset = function () { if (!confirm('Delete ALL data?')) return; if (!confirm('Really?')) return; EffotbaleDB.resetAll(); alert('Reset.'); location.reload(); };
+
+      initAll();
+
+      /* Auto-refresh when data changes from other tabs */
+      document.addEventListener('effotbaleUpdate', function () {
+        initAll();
+      });
+      window.addEventListener('storage', function (e) {
+        if (e.key && e.key.indexOf('effotbale_') === 0) {
+          initAll();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
